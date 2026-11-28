@@ -127,6 +127,12 @@ fwrk::GraphicsPassBuilder& fwrk::GraphicsPassBuilder::set_indirect_buffer_input(
   return *this;
 }
 
+fwrk::GraphicsPassBuilder& fwrk::GraphicsPassBuilder::set_should_render(const bool value)
+{
+  pass_->should_render = value;
+  return *this;
+}
+
 fwrk::GraphicsPassBuilder& fwrk::GraphicsPassBuilder::set_render_area(const VkExtent2D area)
 {
   pass_->render_info.render_area = area;

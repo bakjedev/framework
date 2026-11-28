@@ -53,14 +53,18 @@ void fwrk::Graph::set_buffer_end_state(const ResourceID resource, const Physical
 fwrk::GraphicsPassBuilder fwrk::Graph::add_graphics_pass(std::string name)
 {
   const auto id = passes_.size();
-  passes_.emplace_back().name = std::move(name);
+  auto& pass = passes_.emplace_back();
+  pass.name = std::move(name);
+  pass.should_render = true;
   return GraphicsPassBuilder{&passes_.back(), this, id};
 }
 
 fwrk::ComputePassBuilder fwrk::Graph::add_compute_pass(std::string name)
 {
   const auto id = passes_.size();
-  passes_.emplace_back().name = std::move(name);
+  auto& pass = passes_.emplace_back();
+  pass.name = std::move(name);
+  pass.should_render = false;
   return ComputePassBuilder{&passes_.back(), this, id};
 }
 
@@ -241,7 +245,7 @@ bool fwrk::Graph::compile()
                                   subresource);
 
       // rendering attachment
-      if (image_access.attachment) {
+      if (image_access.attachment && pass.should_render) {
         if (!rendering.has_value()) {
           rendering.emplace();
           rendering->render_info = pass.render_info;

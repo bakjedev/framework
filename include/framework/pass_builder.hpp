@@ -108,6 +108,7 @@ namespace fwrk {
     GraphicsPassBuilder& set_index_buffer_input(const BufferInfo& info);
     GraphicsPassBuilder& set_indirect_buffer_input(const BufferInfo& info);
 
+    GraphicsPassBuilder& set_should_render(bool value);
     GraphicsPassBuilder& set_render_area(VkExtent2D area);
     GraphicsPassBuilder& set_render_view(uint32_t layer_count, uint32_t view_mask = 0);
   };

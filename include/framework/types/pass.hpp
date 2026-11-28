@@ -57,5 +57,6 @@ namespace fwrk {
     std::vector<ImageAccess> images;
     std::vector<BufferAccess> buffers;
     RenderInfo render_info;
+    bool should_render;
   };
 } // namespace fwrk
