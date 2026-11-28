@@ -20,8 +20,9 @@ fwrk::GraphicsPassBuilder& fwrk::GraphicsPassBuilder::set_color_attachment(const
       Attachment{.load_op = static_cast<VkAttachmentLoadOp>(info.load_op),
                  .store_op = static_cast<VkAttachmentStoreOp>(info.store_op),
                  .clear_value = info.clear_value},
-      aspect, info.base_level, 1, info.base_layer, 1, info.view_type, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
-      VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+      aspect, info.base_level, 1, info.base_layer, info.barrier_level_count.value_or(1), info.view_type,
+      VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+      VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
 
   if (info.load_op == LoadOp::Load && !res.write_passes.empty()) {
     res.read_passes.push_back(id_);
@@ -38,8 +39,8 @@ fwrk::GraphicsPassBuilder& fwrk::GraphicsPassBuilder::set_color_attachment(const
 
     const auto idx = static_cast<uint32_t>(pass_->images.size());
     pass_->images.emplace_back(info.resolve->resource, std::nullopt, aspect, info.resolve->base_level, 1,
-                               info.resolve->base_layer, 1, info.view_type, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
-                               VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                               info.resolve->base_layer, info.barrier_level_count.value_or(1), info.view_type,
+                               VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
                                VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
 
     res_olve.write_passes.push_back(id_);
@@ -66,7 +67,8 @@ fwrk::GraphicsPassBuilder& fwrk::GraphicsPassBuilder::set_depth_attachment(const
       Attachment{.load_op = static_cast<VkAttachmentLoadOp>(info.load_op),
                  .store_op = static_cast<VkAttachmentStoreOp>(info.store_op),
                  .clear_value = info.clear_value},
-      aspect, info.base_level, 1, info.base_layer, 1, info.view_type, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+      aspect, info.base_level, 1, info.base_layer, info.barrier_level_count.value_or(1), info.view_type,
+      VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
       VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
       VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
 
@@ -85,8 +87,8 @@ fwrk::GraphicsPassBuilder& fwrk::GraphicsPassBuilder::set_depth_attachment(const
 
     const auto idx = static_cast<uint32_t>(pass_->images.size());
     pass_->images.emplace_back(
-        info.resolve->resource, std::nullopt, aspect, info.resolve->base_level, 1, info.resolve->base_layer, 1,
-        info.view_type, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+        info.resolve->resource, std::nullopt, aspect, info.resolve->base_level, 1, info.resolve->base_layer,
+        info.barrier_level_count.value_or(1), info.view_type, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
         VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
         VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
 

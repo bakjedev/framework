@@ -32,6 +32,7 @@ namespace fwrk {
     VkImageViewType view_type = VK_IMAGE_VIEW_TYPE_2D;
     VkImageAspectFlags aspect = VK_IMAGE_ASPECT_NONE;
     std::optional<ResolveInfo> resolve = std::nullopt;
+    std::optional<uint32_t> barrier_level_count = std::nullopt;
   };
 
   struct ImageInfo {
