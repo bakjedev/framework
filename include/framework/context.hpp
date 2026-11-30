@@ -57,6 +57,8 @@ namespace fwrk {
     template<BufferInterface I>
     void update_buffer(ResourceID resource, const I& buffer, const PhysicalState& state);
 
+    void update_resource_tracked_state(ResourceID resource, const PhysicalState& state);
+
     [[nodiscard]] ResourceID create_proxy(ResourceID resource = {});
     void update_proxy(ResourceID proxy, ResourceID resource);
 

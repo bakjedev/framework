@@ -102,6 +102,21 @@ void fwrk::Context::update_buffer(const ResourceID resource, const BufferImportI
   phys.handle = raw;
 }
 
+void fwrk::Context::update_resource_tracked_state(const ResourceID resource, const PhysicalState& state)
+{
+  if (!resource || resource.type() != ResourceType::Import) return;
+  const Resource& res = resources_.at(resource.index());
+
+  if (std::holds_alternative<Image>(res.desc)) {
+    PhysicalImage& phys = images_.at(res.physical_id);
+    phys.states.clear();
+    phys.uniform_state = state;
+  } else if (std::holds_alternative<Buffer>(res.desc)) {
+    PhysicalBuffer& phys = buffers_.at(res.physical_id);
+    phys.state = state;
+  }
+}
+
 fwrk::ResourceID fwrk::Context::create_proxy(const ResourceID resource)
 {
   if (resource && (resource.type() == ResourceType::Proxy || resource.type() == ResourceType::Transient)) return {};
