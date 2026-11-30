@@ -104,8 +104,8 @@ void fwrk::Context::update_buffer(const ResourceID resource, const BufferImportI
 
 void fwrk::Context::update_resource_tracked_state(const ResourceID resource, const PhysicalState& state)
 {
-  if (!resource || resource.type() != ResourceType::Import) return;
-  const Resource& res = resources_.at(resource.index());
+  if (!resource || resource.type() == ResourceType::Transient) return;
+  const Resource& res = resources_.at(resolve_proxy(resource).index());
 
   if (std::holds_alternative<Image>(res.desc)) {
     PhysicalImage& phys = images_.at(res.physical_id);
