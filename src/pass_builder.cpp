@@ -149,6 +149,43 @@ fwrk::GraphicsPassBuilder& fwrk::GraphicsPassBuilder::set_render_view(const uint
   return *this;
 }
 
+fwrk::ComputePassBuilder& fwrk::ComputePassBuilder::set_acceleration_structure_build_read(const BufferInfo& info)
+{
+  set_buffer_read(set_possible_as_stage(info), VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR);
+  return *this;
+}
+
+fwrk::ComputePassBuilder& fwrk::ComputePassBuilder::set_acceleration_structure_build_write(const BufferInfo& info)
+{
+  set_buffer_write(set_possible_as_stage(info),
+                   VK_ACCESS_2_ACCELERATION_STRUCTURE_WRITE_BIT_KHR | VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR,
+                   VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR);
+  return *this;
+}
+
+fwrk::ComputePassBuilder& fwrk::ComputePassBuilder::set_acceleration_structure_build_input(const BufferInfo& info)
+{
+  set_buffer_read(set_possible_as_stage(info), VK_ACCESS_2_SHADER_READ_BIT);
+  return *this;
+}
+
+fwrk::ComputePassBuilder& fwrk::ComputePassBuilder::set_acceleration_structure_build_scratch(const BufferInfo& info)
+{
+  set_buffer_write(set_possible_as_stage(info),
+                   VK_ACCESS_2_ACCELERATION_STRUCTURE_WRITE_BIT_KHR | VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR,
+                   VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR);
+  return *this;
+}
+
+fwrk::BufferInfo fwrk::ComputePassBuilder::set_possible_as_stage(const BufferInfo& info)
+{
+  auto result = info;
+  if (result.stages == VK_PIPELINE_STAGE_2_NONE) {
+    result.stages = VK_PIPELINE_STAGE_2_ACCELERATION_STRUCTURE_BUILD_BIT_KHR;
+  }
+  return result;
+}
+
 template<typename T>
 T& fwrk::PassBuilder<T>::set_image_read(const ImageInfo& info)
 {
@@ -183,17 +220,7 @@ T& fwrk::PassBuilder<T>::set_storage_buffer_read(const BufferInfo& info)
 template<typename T>
 T& fwrk::PassBuilder<T>::set_storage_buffer_write(const BufferInfo& info)
 {
-  if (!try_access_buffer(info.resource.id, info.offset, info.size)) return static_cast<T&>(*this);
-  auto& res = graph_->resource_deps_[info.resource.id];
-
-  BufferAccess& buffer = pass_->buffers.emplace_back(info.resource.id, info.size, info.offset,
-                                                     VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, info.stages);
-
-  set_stages_fallback(buffer.stages);
-
-  set_possible_read(info.resource, res, buffer.access, VK_ACCESS_2_SHADER_STORAGE_READ_BIT);
-
-  res.write_passes.push_back(id_);
+  set_buffer_write(info, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_ACCESS_2_SHADER_STORAGE_READ_BIT);
   return static_cast<T&>(*this);
 }
 
@@ -307,6 +334,13 @@ T& fwrk::PassBuilder<T>::set_buffer_transfer_dst(const BufferInfo& info)
 }
 
 template<typename T>
+T& fwrk::PassBuilder<T>::set_acceleration_structure_read(const BufferInfo& info)
+{
+  set_buffer_read(info, VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR);
+  return static_cast<T&>(*this);
+}
+
+template<typename T>
 T& fwrk::PassBuilder<T>::set_execute(std::function<void(VkCommandBuffer)> func)
 {
   pass_->func = std::move(func);
@@ -324,6 +358,18 @@ void fwrk::PassBuilder<T>::set_buffer_read(const BufferInfo& info, const VkAcces
   BufferAccess& buffer = pass_->buffers.emplace_back(info.resource.id, info.size, info.offset, access, info.stages);
 
   set_stages_fallback(buffer.stages);
+}
+
+template<typename T>
+void fwrk::PassBuilder<T>::set_buffer_write(const BufferInfo& info, const VkAccessFlags2 access,
+                                            const VkAccessFlags2 read_access) const
+{
+  if (!try_access_buffer(info.resource.id, info.offset, info.size)) return;
+  auto& res = graph_->resource_deps_[info.resource.id];
+  BufferAccess& buffer = pass_->buffers.emplace_back(info.resource.id, info.size, info.offset, access, info.stages);
+  set_stages_fallback(buffer.stages);
+  set_possible_read(info.resource, res, buffer.access, read_access);
+  res.write_passes.push_back(id_);
 }
 
 template<typename T>

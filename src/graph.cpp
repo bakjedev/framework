@@ -5,6 +5,16 @@
 #include "framework/context.hpp"
 #include "framework/types/pass.hpp"
 
+constexpr VkAccessFlags2 read_only_mask =
+    VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_2_INDEX_READ_BIT | VK_ACCESS_2_VERTEX_ATTRIBUTE_READ_BIT |
+    VK_ACCESS_2_UNIFORM_READ_BIT | VK_ACCESS_2_SHADER_READ_BIT | VK_ACCESS_2_SHADER_SAMPLED_READ_BIT |
+    VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_TRANSFER_READ_BIT | VK_ACCESS_2_HOST_READ_BIT |
+    VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR |
+    VK_ACCESS_2_INPUT_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT |
+    VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
+
+static constexpr bool has_no_bits_outside(const uint64_t bits, const uint64_t mask) { return (bits & ~mask) == 0; }
+
 void fwrk::BarrierBatch::clear()
 {
   images.clear();
@@ -533,7 +543,7 @@ void fwrk::Graph::transition_image(std::vector<VkImageMemoryBarrier2>& barriers,
   if (image.is_state_uniform()) {
     // if were going over all layers
     if (full_range) {
-      if (image.uniform_state != state)
+      if (image.uniform_state != state || !has_no_bits_outside(state.access, read_only_mask))
         barriers.push_back(make_barrier(image.handle, image.uniform_state, state, subresource_range));
       image.uniform_state = state;
       return;
@@ -554,7 +564,7 @@ void fwrk::Graph::transition_image(std::vector<VkImageMemoryBarrier2>& barriers,
       const PhysicalState src = image.state_at(mip, layer);
       uint32_t end = layer + 1;
       while (end < layer_end && image.state_at(mip, end) == src) end++;
-      if (src != state) {
+      if (src != state || !has_no_bits_outside(state.access, read_only_mask)) {
         barriers.push_back(make_barrier(image.handle, src, state,
                                         {.aspectMask = subresource_range.aspectMask,
                                          .baseMipLevel = mip,
@@ -576,7 +586,7 @@ void fwrk::Graph::transition_image(std::vector<VkImageMemoryBarrier2>& barriers,
 void fwrk::Graph::transition_buffer(std::vector<VkBufferMemoryBarrier2>& barriers, PhysicalBuffer& buffer,
                                     const PhysicalState& state, const VkDeviceSize offset, const VkDeviceSize size)
 {
-  if (buffer.state == state) return;
+  if (buffer.state == state && has_no_bits_outside(state.access, read_only_mask)) return;
   barriers.push_back({.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2,
                       .pNext = nullptr,
                       .srcStageMask = buffer.state.stages,

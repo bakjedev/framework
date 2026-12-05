@@ -1,6 +1,5 @@
 #pragma once
 #include <functional>
-#include <unordered_set>
 #include "types/pass.hpp"
 #include "types/resource.hpp"
 
@@ -71,6 +70,7 @@ namespace fwrk {
     T& set_image_transfer_dst(const ImageInfo& info);
     T& set_buffer_transfer_src(const BufferInfo& info);
     T& set_buffer_transfer_dst(const BufferInfo& info);
+    T& set_acceleration_structure_read(const BufferInfo& info);
 
     T& set_execute(std::function<void(VkCommandBuffer)> func);
     [[nodiscard]] uint32_t id() const { return id_; }
@@ -81,6 +81,7 @@ namespace fwrk {
     uint32_t id_;
 
     void set_buffer_read(const BufferInfo& info, VkAccessFlags2 access) const;
+    void set_buffer_write(const BufferInfo& info, VkAccessFlags2 access, VkAccessFlags2 read_access) const;
     void set_stages_fallback(VkPipelineStageFlags2& stages) const;
     void set_possible_read(const ResourceAccess& resource, ResourceDependencies& deps, VkAccessFlags2& access,
                            VkAccessFlags2 access_flags) const;
@@ -117,5 +118,13 @@ namespace fwrk {
   class ComputePassBuilder : public PassBuilder<ComputePassBuilder> {
   public:
     explicit ComputePassBuilder(Pass* pass, Graph* graph, const size_t id) : PassBuilder(pass, graph, id) {}
+
+    ComputePassBuilder& set_acceleration_structure_build_read(const BufferInfo& info);
+    ComputePassBuilder& set_acceleration_structure_build_write(const BufferInfo& info);
+    ComputePassBuilder& set_acceleration_structure_build_input(const BufferInfo& info);
+    ComputePassBuilder& set_acceleration_structure_build_scratch(const BufferInfo& info);
+
+  private:
+    static BufferInfo set_possible_as_stage(const BufferInfo& info);
   };
 } // namespace fwrk
