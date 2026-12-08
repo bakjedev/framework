@@ -102,30 +102,21 @@ fwrk::GraphicsPassBuilder& fwrk::GraphicsPassBuilder::set_depth_attachment(const
 
 fwrk::GraphicsPassBuilder& fwrk::GraphicsPassBuilder::set_vertex_buffer_input(const BufferInfo& info)
 {
-  set_buffer_read(info, VK_ACCESS_2_VERTEX_ATTRIBUTE_READ_BIT);
+  auto buffer_info = info;
+  if (info.stages == VK_PIPELINE_STAGE_2_NONE) {
+    buffer_info.stages = VK_PIPELINE_STAGE_2_VERTEX_ATTRIBUTE_INPUT_BIT;
+  }
+  set_buffer_read(buffer_info, VK_ACCESS_2_VERTEX_ATTRIBUTE_READ_BIT);
   return *this;
 }
 
 fwrk::GraphicsPassBuilder& fwrk::GraphicsPassBuilder::set_index_buffer_input(const BufferInfo& info)
 {
-  set_buffer_read(info, VK_ACCESS_2_INDEX_READ_BIT);
-  return *this;
-}
-
-fwrk::GraphicsPassBuilder& fwrk::GraphicsPassBuilder::set_indirect_buffer_input(const BufferInfo& info)
-{
-  if (!try_access_buffer(info.resource.id, info.offset, info.size)) return *this;
-  auto& res = graph_->resource_deps_[info.resource.id];
-  res.read_passes.push_back(id_);
-  set_possible_explicit_read(info.resource.pass, res);
-
-  BufferAccess& buffer = pass_->buffers.emplace_back(info.resource.id, info.size, info.offset,
-                                                     VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT, info.stages);
-
-  if (buffer.stages == VK_PIPELINE_STAGE_2_NONE) {
-    buffer.stages = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT;
+  auto buffer_info = info;
+  if (info.stages == VK_PIPELINE_STAGE_2_NONE) {
+    buffer_info.stages = VK_PIPELINE_STAGE_2_INDEX_INPUT_BIT;
   }
-
+  set_buffer_read(buffer_info, VK_ACCESS_2_INDEX_READ_BIT);
   return *this;
 }
 
@@ -330,6 +321,17 @@ T& fwrk::PassBuilder<T>::set_buffer_transfer_dst(const BufferInfo& info)
   }
 
   res.write_passes.push_back(id_);
+  return static_cast<T&>(*this);
+}
+
+template<typename T>
+T& fwrk::PassBuilder<T>::set_indirect_buffer_input(const BufferInfo& info)
+{
+  auto buffer_info = info;
+  if (info.stages == VK_PIPELINE_STAGE_2_NONE) {
+    buffer_info.stages = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT;
+  }
+  set_buffer_read(buffer_info, VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT);
   return static_cast<T&>(*this);
 }
 

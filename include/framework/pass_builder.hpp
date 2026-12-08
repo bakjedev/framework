@@ -70,6 +70,7 @@ namespace fwrk {
     T& set_image_transfer_dst(const ImageInfo& info);
     T& set_buffer_transfer_src(const BufferInfo& info);
     T& set_buffer_transfer_dst(const BufferInfo& info);
+    T& set_indirect_buffer_input(const BufferInfo& info);
     T& set_acceleration_structure_read(const BufferInfo& info);
 
     T& set_execute(std::function<void(VkCommandBuffer)> func);
@@ -108,7 +109,6 @@ namespace fwrk {
 
     GraphicsPassBuilder& set_vertex_buffer_input(const BufferInfo& info);
     GraphicsPassBuilder& set_index_buffer_input(const BufferInfo& info);
-    GraphicsPassBuilder& set_indirect_buffer_input(const BufferInfo& info);
 
     GraphicsPassBuilder& set_should_render(bool value);
     GraphicsPassBuilder& set_render_area(VkExtent2D area);
